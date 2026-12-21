@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/navigation_pendding"
+        android:icon="@drawable/ic_pending"
+        android:title="@string/menu_pending_title" />
+
+    <item
+        android:id="@+id/navigation_delivery"
+        android:icon="@drawable/ic_delivered"
+        android:title="@string/menu_deliverid_title" />
+
+    <item
+        android:id="@+id/navigation_notifications"
+        android:icon="@drawable/ic_noti"
+        android:title="@string/menu_notifications_title" />
+
+    <item
+        android:id="@+id/navigation_profile"
+        android:icon="@drawable/ic_profile"
+        android:title="@string/menu_profile_title" />
+</menu>

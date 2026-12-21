@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chasqui_badge_rider">CHASQUI Domiciliarios</string>
+    <string name="chasqui_tagline">¡Te llega en un chasqui!</string>
+    <string name="chasqui_logging_in">Iniciando sesión…</string>
+    <string name="chasqui_show_password">Mostrar</string>
+    <string name="chasqui_hide_password">Ocultar</string>
+    <string name="chasqui_retry">Reintentar</string>
+    <string name="chasqui_welcome_rider_title">Gestiona tus entregas con agilidad</string>
+    <string name="chasqui_welcome_rider_desc">Recibe pedidos asignados, sigue rutas en tiempo real y controla tu caja diaria desde un solo lugar.</string>
+    <string name="chasqui_action_sign_in">Iniciar sesión</string>
+</resources>

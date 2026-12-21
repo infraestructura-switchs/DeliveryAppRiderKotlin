@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chasqui_badge_rider">CHASQUI Riders</string>
+    <string name="chasqui_tagline">Delivered in a snap!</string>
+    <string name="chasqui_logging_in">Signing in…</string>
+    <string name="chasqui_show_password">Show</string>
+    <string name="chasqui_hide_password">Hide</string>
+    <string name="chasqui_retry">Retry</string>
+    <string name="chasqui_welcome_rider_title">Manage your deliveries with speed</string>
+    <string name="chasqui_welcome_rider_desc">Receive assigned orders, follow live routes, and control your daily cash register in one place.</string>
+    <string name="chasqui_action_sign_in">Sign in</string>
+    <string name="chasqui_back">Back</string>
+    <string name="chasqui_processing">Processing…</string>
+    <string name="chasqui_sending_code">Sending code…</string>
+    <string name="chasqui_saving">Saving…</string>
+    <string name="change_current_password_label">Current password</string>
+    <string name="forgot_new_password_label">New password</string>
+    <string name="forgot_confirm_password_label">Confirm new password</string>
+    <string name="forgot_request_button">Request code</string>
+    <string name="forgot_otp_label">OTP code (6 digits)</string>
+    <string name="forgot_reset_button">Reset password</string>
+    <string name="forgot_resend_button">Resend code</string>
+</resources>

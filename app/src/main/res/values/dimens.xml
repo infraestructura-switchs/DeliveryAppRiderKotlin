@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Baseline for typical phones; shorter/narrower overrides below -->
+    <dimen name="screen_padding_h">16dp</dimen>
+    <dimen name="screen_padding_bottom">24dp</dimen>
+    <dimen name="cash_flow_chart_height">132dp</dimen>
+    <dimen name="cash_report_chart_height">120dp</dimen>
+    <dimen name="cash_on_hand_text">26sp</dimen>
+    <dimen name="recharge_balance_text">28sp</dimen>
+    <dimen name="recharge_photo_min_height">150dp</dimen>
+    <dimen name="recharge_photo_preview">100dp</dimen>
+    <dimen name="section_title_text">16sp</dimen>
+    <dimen name="hero_title_text">22sp</dimen>
+    <dimen name="primary_button_height">52dp</dimen>
+    <dimen name="splash_logo_size">140dp</dimen>
+    <dimen name="splash_brand_text">30sp</dimen>
+    <dimen name="splash_wave_height">110dp</dimen>
+</resources>

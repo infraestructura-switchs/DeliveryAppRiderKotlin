@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/colorBackground"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    tools:context=".activity.RechargeHistoryActivity">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorPrimary"
+        app:title="@string/recharge_history_title"
+        app:titleTextColor="@android:color/white" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="14dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/layout_day_filters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chip_days_7"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_order_filter_chip"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/recharge_filter_7_days"
+                android:textColor="@color/colorBalck"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/chip_days_15"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_order_filter_chip"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/recharge_filter_15_days"
+                android:textColor="@color/colorBalck"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/chip_days_30"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_order_filter_chip"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/recharge_filter_30_days"
+                android:textColor="@color/colorBalck"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/chip_days_all"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_order_filter_chip"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/recharge_filter_all"
+                android:textColor="@color/colorBalck"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/txt_filter_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:textColor="@color/colorTextSecondary"
+        android:textSize="12sp"
+        tools:text="Últimos 7 días" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/lvl_recharges"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/txt_recharge_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="24dp"
+                android:text="@string/recharge_empty"
+                android:textColor="@color/colorTextSecondary"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btn_load_more"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/button_round_outline"
+                android:gravity="center"
+                android:text="@string/load_more"
+                android:textColor="@color/colorPrimary"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

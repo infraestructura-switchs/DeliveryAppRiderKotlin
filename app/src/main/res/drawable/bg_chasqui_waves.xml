@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="120dp"
+    android:viewportWidth="360"
+    android:viewportHeight="120">
+
+    <!-- Layered brand waves (bottom splash) -->
+    <path
+        android:fillColor="#F39C12"
+        android:pathData="M0,48 C60,28 120,68 180,48 C240,28 300,58 360,40 L360,120 L0,120 Z" />
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M0,62 C70,42 130,78 190,60 C250,42 310,70 360,55 L360,120 L0,120 Z" />
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M0,78 C65,60 125,92 185,76 C245,60 305,88 360,72 L360,120 L0,120 Z" />
+    <path
+        android:fillColor="#1E3A8A"
+        android:pathData="M0,94 C70,80 140,104 210,92 C280,80 320,100 360,90 L360,120 L0,120 Z" />
+</vector>

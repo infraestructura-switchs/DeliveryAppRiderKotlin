@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand — Chasqui (runner mark purple) -->
+    <color name="colorPrimary">#6B2B8A</color>
+    <color name="colorPrimaryDark">#4A1C63</color>
+    <color name="colorAccent">#6B2B8A</color>
+    <color name="colorPrimaryLight">#F3E8F8</color>
+
+    <color name="colorPrimary1">#6B2B8A</color>
+    <color name="colorPrimaryDark1">#4A1C63</color>
+    <color name="colorAccent1">#089038</color>
+
+    <color name="colorPrimaryOld">#6B2B8A</color>
+    <color name="colorPrimaryDarkOld">#4A1C63</color>
+    <color name="colorAccentOld">#6B2B8A</color>
+
+    <!-- Surfaces -->
+    <color name="colorBackground">#F7F5FA</color>
+    <color name="colorSurface">#FFFFFF</color>
+    <color name="colorDivider">#E8E4EF</color>
+    <color name="colorInputSoft">#F0EEF3</color>
+    <color name="colorInputSoftFocused">#EBE3F2</color>
+    <color name="colorInputSoftDisabled">#E9E7ED</color>
+
+    <!-- Text -->
+    <color name="colorBalck">#1A1520</color>
+    <color name="colorWhite">#FFFFFF</color>
+    <color name="colorGrey">#B0B3B8</color>
+    <color name="colorGrey2">#6B6574</color>
+    <color name="colorTextSecondary">#6B6574</color>
+    <color name="colorTextDisabled">#9A94A3</color>
+
+    <!-- Status (semantic — keep readable, slightly softened) -->
+    <color name="colorGreen">#2E9B45</color>
+    <color name="colorGreenSoft">#E6F6EA</color>
+    <color name="colorAmber">#E6A100</color>
+    <color name="colorAmberSoft">#FFF4D6</color>
+    <color name="colorred">#C81507</color>
+    <color name="colorRedSoft">#FDECEC</color>
+    <color name="colorperpul">#3D6FE0</color>
+    <color name="colorBlueSoft">#E8EFFC</color>
+</resources>
