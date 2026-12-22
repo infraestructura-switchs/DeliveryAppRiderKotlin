@@ -147,6 +147,32 @@ class RemoteRiderAuthRepository : RiderAuthRepository {
 
     override suspend fun requestPasswordReset(mobile: String): AppResult<RiderForgotRequestResult> =
         withContext(Dispatchers.IO) {
+            if (ApiEnvironment.usesNestJs()) {
+                return@withContext try {
+                    val api = NestJsRiderMobileService.create(APIClient.baseUrl) { null }
+                    val response = api.recoveryRequest(JsonObject().apply {
+                        addProperty("mobile", mobile.trim())
+                    }).execute()
+                    val rawJson = response.body() ?: response.errorBody()?.string()?.let { raw ->
+                        runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
+                    }
+                    if (!response.isSuccessful) {
+                        val msg = CashJson.asString(rawJson, "message").ifBlank {
+                            "No se pudo solicitar el código de recuperación (código ${response.code()})."
+                        }
+                        return@withContext AppResult.Error(msg, ErrorKind.SERVER, response.code())
+                    }
+                    AppResult.Success(
+                        RiderForgotRequestResult(
+                            responseMessage = CashJson.asString(rawJson, "message").ifBlank { "Código enviado." },
+                            otp = CashJson.asString(rawJson, "otp"),
+                            mobileMasked = CashJson.asString(rawJson, "mobile_masked")
+                        )
+                    )
+                } catch (t: Throwable) {
+                    mapThrowable(t)
+                }
+            }
             try {
                 val body = JsonObject().apply {
                     addProperty("action", "request")
@@ -189,6 +215,29 @@ class RemoteRiderAuthRepository : RiderAuthRepository {
         password: String,
         passwordConfirm: String
     ): AppResult<String> = withContext(Dispatchers.IO) {
+        if (ApiEnvironment.usesNestJs()) {
+            return@withContext try {
+                val api = NestJsRiderMobileService.create(APIClient.baseUrl) { null }
+                val response = api.recoveryConfirm(JsonObject().apply {
+                    addProperty("mobile", mobile.trim())
+                    addProperty("otp", otp.trim())
+                    addProperty("password", password)
+                    addProperty("password_confirm", passwordConfirm)
+                }).execute()
+                val rawJson = response.body() ?: response.errorBody()?.string()?.let { raw ->
+                    runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
+                }
+                if (!response.isSuccessful) {
+                    val msg = CashJson.asString(rawJson, "message").ifBlank {
+                        "No se pudo restablecer la contraseña (código ${response.code()})."
+                    }
+                    return@withContext AppResult.Error(msg, ErrorKind.SERVER, response.code())
+                }
+                AppResult.Success(CashJson.asString(rawJson, "message").ifBlank { "Contraseña restablecida correctamente." })
+            } catch (t: Throwable) {
+                mapThrowable(t)
+            }
+        }
         try {
             val body = JsonObject().apply {
                 addProperty("action", "reset")
@@ -228,6 +277,36 @@ class RemoteRiderAuthRepository : RiderAuthRepository {
         newPassword: String,
         passwordConfirm: String
     ): AppResult<String> = withContext(Dispatchers.IO) {
+        if (ApiEnvironment.usesNestJs()) {
+            return@withContext try {
+                val api = NestJsRiderMobileService.create(APIClient.baseUrl) {
+                    MyApplication.mContext?.let { SessionManager(it).getStringData(SessionManager.KEY_TOKEN) }
+                }
+                val response = api.changePassword(JsonObject().apply {
+                    addProperty("current_password", currentPassword)
+                    addProperty("new_password", newPassword)
+                    addProperty("password_confirm", passwordConfirm)
+                }).execute()
+                val rawJson = response.body() ?: response.errorBody()?.string()?.let { raw ->
+                    runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
+                }
+                if (!response.isSuccessful) {
+                    val isUnauth = response.code() == 401
+                    val msg = CashJson.asString(rawJson, "message").ifBlank {
+                        if (isUnauth) "Tu sesión expiró o fue revocada. Inicia sesión nuevamente."
+                        else "No se pudo cambiar la contraseña (código ${response.code()})."
+                    }
+                    return@withContext AppResult.Error(
+                        msg,
+                        if (isUnauth) ErrorKind.UNAUTHORIZED else ErrorKind.SERVER,
+                        response.code()
+                    )
+                }
+                AppResult.Success(CashJson.asString(rawJson, "message").ifBlank { "Contraseña actualizada correctamente." })
+            } catch (t: Throwable) {
+                mapThrowable(t)
+            }
+        }
         try {
             val body = JsonObject().apply {
                 addProperty("rid", riderId)

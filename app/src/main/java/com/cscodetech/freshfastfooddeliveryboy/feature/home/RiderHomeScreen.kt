@@ -61,9 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -278,9 +277,7 @@ fun RiderHomeScreen(
             text = { Text(stringResource(id = R.string.profile_logout_message)) },
             confirmButton = {
                 TextButton(
-                    modifier = Modifier.semantics {
-                        contentDescription = "confirm_logout_action"
-                    },
+                    modifier = Modifier.testTag("confirm_logout_action"),
                     onClick = {
                         showLogoutDialog = false
                         onConfirmLogout()
@@ -393,7 +390,7 @@ private fun RiderOrdersTab(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { onShiftDay(-1) }, modifier = Modifier.size(34.dp)) {
+                        IconButton(onClick = { onShiftDay(-1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Día anterior")
                         }
                         Surface(
@@ -431,13 +428,13 @@ private fun RiderOrdersTab(
                                 )
                             }
                         }
-                        IconButton(onClick = { onShiftDay(1) }, modifier = Modifier.size(34.dp)) {
+                        IconButton(onClick = { onShiftDay(1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Día siguiente")
                         }
                     }
 
                     Text(
-                        text = context.getString(R.string.orders_count, filteredCount),
+                        text = if (filteredCount == 1) "1 Pedido" else "$filteredCount Pedidos",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = ChasquiColors.BrandPrimary
                     )

@@ -75,6 +75,8 @@ enum class ApiEnvironment(val prefsSuffix: String) {
             }
         }
 
+        @JvmStatic
+        @JvmOverloads
         fun usesNestJs(baseUrl: String = APIClient.baseUrl, isDebug: Boolean = BuildConfig.DEBUG): Boolean =
             backendMode(baseUrl, isDebug) == ApiBackendMode.NESTJS_V1
 
@@ -107,6 +109,8 @@ enum class ApiEnvironment(val prefsSuffix: String) {
             }
         }
 
+        @JvmStatic
+        @JvmOverloads
         fun sessionNamespace(baseUrl: String = APIClient.baseUrl, isDebug: Boolean = BuildConfig.DEBUG): String =
             "chasqui_rider_${resolve(baseUrl, isDebug).prefsSuffix}"
     }

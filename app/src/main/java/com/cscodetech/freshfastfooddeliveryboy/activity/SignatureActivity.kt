@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -79,6 +81,10 @@ class SignatureActivity : LocaleAwareActivity() {
                 val strokes = remember { mutableStateListOf<List<Offset>>() }
                 val currentStroke = remember { mutableStateListOf<Offset>() }
 
+                androidx.activity.compose.BackHandler(enabled = state.isSubmitting) {
+                    // Prevent accidental exit while delivery confirmation is in flight
+                }
+
                 LaunchedEffect(state.completedMessage) {
                     val msg = state.completedMessage ?: return@LaunchedEffect
                     AppFeedback.show(
@@ -108,6 +114,7 @@ class SignatureActivity : LocaleAwareActivity() {
                             .background(ChasquiColors.Background)
                             .padding(innerPadding)
                             .navigationBarsPadding()
+                            .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {

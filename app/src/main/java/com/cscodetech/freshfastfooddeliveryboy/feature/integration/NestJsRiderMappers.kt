@@ -40,20 +40,7 @@ object NestJsRiderMappers {
         }
     }
 
-    fun mapCashAndEarnings(cashRaw: JsonObject?, earningsRaw: JsonObject?): CashSessionSnapshot {
-        val session = cashRaw?.get("session")?.takeIf { it.isJsonObject }?.asJsonObject
-        val shift = earningsRaw?.get("shift")?.takeIf { it.isJsonObject }?.asJsonObject
-        val open = session != null || "open".equals(CashJson.asString(shift, "session_status"), ignoreCase = true)
-        return CashSessionSnapshot(
-            hasOpenSession = open,
-            openedAt = CashJson.asString(session, "opened_at"),
-            openingFloat = CashJson.firstNonEmpty(CashJson.asString(shift, "opening_float"), "0"),
-            receivedCash = CashJson.firstNonEmpty(CashJson.asString(shift, "received_cash"), CashJson.asString(shift, "received_total"), "0"),
-            earned = CashJson.firstNonEmpty(CashJson.asString(earningsRaw, "earned_total"), "0"),
-            ordersCount = CashJson.firstNonEmpty(CashJson.asString(earningsRaw, "orders_count"), "0"),
-            deliveredCash = CashJson.firstNonEmpty(CashJson.asString(shift, "cash_delivered"), "0"),
-            heldCash = CashJson.firstNonEmpty(CashJson.asString(shift, "cash_held"), "0"),
-            expectedCash = CashJson.firstNonEmpty(CashJson.asString(shift, "expected_cash"), "0")
-        )
-    }
+    fun mapCashAndEarnings(cashRaw: JsonObject?, earningsRaw: JsonObject?): CashSessionSnapshot =
+        com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderJsonParsers
+            .parseCashStatus(cashRaw, earningsRaw)
 }

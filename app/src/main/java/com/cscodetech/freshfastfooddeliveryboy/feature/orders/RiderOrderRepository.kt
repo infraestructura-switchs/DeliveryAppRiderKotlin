@@ -87,29 +87,20 @@ class RemoteRiderOrderRepository(
 
     override suspend fun getOrderIssues(riderId: String, lang: String): AppResult<List<String>> =
         withContext(Dispatchers.IO) {
-            if (ApiEnvironment.current() == ApiEnvironment.INTEGRATED_LAB) {
+            if (ApiEnvironment.usesNestJs()) {
                 return@withContext try {
                     val resp = nestService().orderIssues().execute()
                     if (!resp.isSuccessful || resp.body() == null) {
-                        AppResult.Error("El servidor respondió ${resp.code()}.", ErrorKind.SERVER, resp.code())
+                        val isUnauth = resp.code() == 401
+                        AppResult.Error(
+                            if (isUnauth) "Tu sesión expiró o fue revocada. Inicia sesión nuevamente."
+                            else "El servidor respondió ${resp.code()}.",
+                            if (isUnauth) ErrorKind.UNAUTHORIZED else ErrorKind.SERVER,
+                            resp.code()
+                        )
                     } else {
-                        val el = resp.body()!!
-                        val arr = when {
-                            el.isJsonArray -> el.asJsonArray
-                            el.isJsonObject && el.asJsonObject.has("items") -> el.asJsonObject.getAsJsonArray("items")
-                            el.isJsonObject && el.asJsonObject.has("order_issues") -> el.asJsonObject.getAsJsonArray("order_issues")
-                            else -> null
-                        }
-                        val labels = mutableListOf<String>()
-                        arr?.forEach { item ->
-                            if (item.isJsonObject) {
-                                val obj = item.asJsonObject
-                                val title = obj.get("title")?.takeIf { !it.isJsonNull }?.asString
-                                    ?: obj.get("label")?.takeIf { !it.isJsonNull }?.asString
-                                    ?: obj.get("name")?.takeIf { !it.isJsonNull }?.asString
-                                if (!title.isNullOrBlank()) labels.add(title.trim())
-                            }
-                        }
+                        val labels = com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderJsonParsers
+                            .parseOrderIssues(resp.body(), lang)
                         AppResult.Success(labels)
                     }
                 } catch (t: Throwable) {

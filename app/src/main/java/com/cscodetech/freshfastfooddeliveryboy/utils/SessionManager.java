@@ -11,7 +11,7 @@ import com.google.gson.Gson;
 
 public class SessionManager {
     private final SharedPreferences mPrefs;
-    SharedPreferences.Editor mEditor;
+    private static final String KEY_ENV_NAMESPACE = "chasqui_env_namespace";
     public static String userdata = "riderdata";
     public static String currncy = "currncy";
     public static String currencyConfig = "currency_config";
@@ -29,10 +29,21 @@ public class SessionManager {
 
     public SessionManager(Context context) {
         mPrefs = PreferenceManager.getDefaultSharedPreferences(context);
-        mEditor = mPrefs.edit();
         // Scrub any legacy plaintext password from previous versions.
         if (mPrefs.contains(KEY_REMEMBER_PASS)) {
             mPrefs.edit().remove(KEY_REMEMBER_PASS).apply();
+        }
+        enforceEnvironmentIsolation();
+    }
+
+    private void enforceEnvironmentIsolation() {
+        String activeNs = com.cscodetech.freshfastfooddeliveryboy.core.network.ApiEnvironment.sessionNamespace();
+        String storedNs = mPrefs.getString(KEY_ENV_NAMESPACE, "");
+        if (!storedNs.isEmpty() && !storedNs.equals(activeNs)) {
+            logoutUser();
+        }
+        if (!activeNs.equals(mPrefs.getString(KEY_ENV_NAMESPACE, ""))) {
+            mPrefs.edit().putString(KEY_ENV_NAMESPACE, activeNs).apply();
         }
     }
 
@@ -67,8 +78,7 @@ public class SessionManager {
     }
 
     public void setIntData(String key, int val) {
-        mEditor.putInt(key, val);
-        mEditor.commit();
+        mPrefs.edit().putInt(key, val).apply();
     }
 
     public int getIntData(String key) {
@@ -76,8 +86,11 @@ public class SessionManager {
     }
 
     public void setUserDetails(String key, User val) {
-        mEditor.putString(userdata, new Gson().toJson(val));
-        mEditor.commit();
+        if (val != null) {
+            // SEC-04: never persist plaintext password inside cached rider JSON
+            val.setPassword("");
+        }
+        mPrefs.edit().putString(userdata, new Gson().toJson(val)).apply();
     }
 
     public User getUserDetails(String key) {
@@ -166,15 +179,17 @@ public class SessionManager {
         // Keep only non-sensitive "Remember me" login identifier; never persist passwords.
         boolean remember = getBooleanData(KEY_REMEMBER_CHECKED);
         String rememberUser = getStringData(KEY_REMEMBER_USER);
+        String activeNs = com.cscodetech.freshfastfooddeliveryboy.core.network.ApiEnvironment.sessionNamespace();
 
         SecureTokenStore.clearToken(mPrefs, KEY_TOKEN);
-        mPrefs.edit().clear().apply();
-
+        SharedPreferences.Editor editor = mPrefs.edit().clear()
+                .putString(KEY_ENV_NAMESPACE, activeNs)
+                .putBoolean(KEY_LOGGED_IN, false);
         if (remember) {
-            setBooleanData(KEY_REMEMBER_CHECKED, true);
-            setStringData(KEY_REMEMBER_USER, rememberUser);
+            editor.putBoolean(KEY_REMEMBER_CHECKED, true);
+            editor.putString(KEY_REMEMBER_USER, rememberUser);
         }
-        setBooleanData(KEY_LOGGED_IN, false);
+        editor.commit();
     }
 
     public void saveComplianceFromLogin(String status, String canActivate, RiderComplianceProfile profile) {

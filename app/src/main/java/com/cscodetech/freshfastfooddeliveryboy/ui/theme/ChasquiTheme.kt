@@ -27,17 +27,18 @@ object ChasquiColors {
     val InputSoft = Color(0xFFF0EEF3)
 
     val TextPrimary = Color(0xFF171536)
-    val TextSecondary = Color(0xFF77748E)
+    // M02-A09..A11: WCAG AA >= 4.5:1 on Surface (#FFFFFF) and Background (#F7F6FC)
+    val TextSecondary = Color(0xFF5A5770)
 
-    val Success = Color(0xFF14B45C)
+    val Success = Color(0xFF0E7C40)
     val SuccessSoft = Color(0xFFE6F6EA)
-    val Info = Color(0xFF2184F5)
+    val Info = Color(0xFF1565C0)
     val InfoSoft = Color(0xFFE8EFFC)
-    val Warning = Color(0xFFFB790D)
+    val Warning = Color(0xFFB85000)
     val WarningSoft = Color(0xFFFFF4E5)
-    val Danger = Color(0xFFEE3947)
+    val Danger = Color(0xFFC62835)
     val DangerSoft = Color(0xFFFDECEC)
-    val Highlight = Color(0xFFEEB400)
+    val Highlight = Color(0xFF9A6F00)
     val HighlightSoft = Color(0xFFFFF4D6)
 }
 

@@ -78,6 +78,10 @@ class CollectPaymentActivity : LocaleAwareActivity() {
                 ChasquiSystemBars(statusBarColor = ChasquiColors.BrandPrimary, darkIcons = false, edgeToEdge = true)
                 val state by viewModel.uiState.collectAsState()
 
+                androidx.activity.compose.BackHandler(enabled = state.step == CollectStep.CASH_AMOUNT) {
+                    viewModel.backToMethod()
+                }
+
                 LaunchedEffect(state.readyForSignature) {
                     val (method, amount) = state.readyForSignature ?: return@LaunchedEffect
                     viewModel.consumeNavigation()

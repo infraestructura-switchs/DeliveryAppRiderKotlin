@@ -86,6 +86,7 @@ fun RiderOrderDetailScreen(
 ) {
     val context = LocalContext.current
     var showIssueDialog by remember { mutableStateOf(false) }
+    var showRejectConfirmDialog by remember { mutableStateOf(false) }
 
     ChasquiSystemBars(statusBarColor = ChasquiColors.BrandPrimary, darkIcons = false, edgeToEdge = true)
 
@@ -240,7 +241,7 @@ fun RiderOrderDetailScreen(
                                     )
                                     if (step.at.isNotBlank()) {
                                         Text(
-                                            text = step.at,
+                                            text = com.cscodetech.freshfastfooddeliveryboy.core.format.ChasquiFormatters.formatDisplayDate(step.at),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = ChasquiColors.TextSecondary
                                         )
@@ -340,7 +341,7 @@ fun RiderOrderDetailScreen(
                         if (onReject != null) {
                             ChasquiSecondaryButton(
                                 text = "Rechazar",
-                                onClick = onReject,
+                                onClick = { showRejectConfirmDialog = true },
                                 enabled = !state.isBusy,
                                 modifier = Modifier.weight(1f)
                             )
@@ -395,6 +396,25 @@ fun RiderOrderDetailScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (showRejectConfirmDialog && onReject != null) {
+        AlertDialog(
+            onDismissRequest = { showRejectConfirmDialog = false },
+            title = { Text("Rechazar pedido") },
+            text = { Text("¿Seguro que deseas rechazar el pedido #${order.orderid.orEmpty()}?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRejectConfirmDialog = false
+                        onReject()
+                    }
+                ) { Text("Sí, rechazar", color = ChasquiColors.Danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRejectConfirmDialog = false }) { Text("Cancelar") }
+            }
+        )
     }
 
     if (showIssueDialog && onReportIssue != null) {

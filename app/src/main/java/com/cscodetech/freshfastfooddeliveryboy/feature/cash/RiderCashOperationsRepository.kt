@@ -130,7 +130,7 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
     override suspend fun fetchCashOrders(riderId: String): AppResult<CashOrdersSnapshot> =
         executeJsonCall(
             call = {
-                if (ApiEnvironment.current() == ApiEnvironment.INTEGRATED_LAB) {
+                if (ApiEnvironment.usesNestJs()) {
                     nestService().earnings().execute()
                 } else {
                     APIClient.getInterface().cashRegister(JsonObject().apply {
@@ -140,41 +140,14 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
                 }
             },
             mapper = { raw ->
-                val shift = raw.get("shift")?.takeIf { it.isJsonObject }?.asJsonObject
-                if (shift == null) {
-                    CashOrdersSnapshot(hasShift = false)
-                } else {
-                    val ordersJson = shift.get("orders")?.takeIf { it.isJsonArray }?.asJsonArray
-                    val orders = buildList {
-                        if (ordersJson != null) {
-                            for (i in 0 until ordersJson.size()) {
-                                val row = ordersJson.get(i)?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
-                                add(
-                                    CashEarnOrderItem(
-                                        orderId = CashJson.asString(row, "order_id"),
-                                        riderAmount = CashJson.asString(row, "rider_amount"),
-                                        deliveryFee = CashJson.asString(row, "delivery_fee"),
-                                        completedAt = CashJson.asString(row, "completed_at")
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    CashOrdersSnapshot(
-                        ordersCount = CashJson.asString(shift, "orders_count").ifBlank { "0" },
-                        riderPct = CashJson.asString(shift, "rider_pct").ifBlank { "0" },
-                        rechargeBalance = CashJson.asString(shift, "recharge_balance").ifBlank { "0" },
-                        orders = orders,
-                        hasShift = true
-                    )
-                }
+                com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderJsonParsers.parseCashOrders(raw)
             }
         )
 
     override suspend fun fetchCashMovements(riderId: String): AppResult<CashMovementsSnapshot> =
         executeJsonCall(
             call = {
-                if (ApiEnvironment.current() == ApiEnvironment.INTEGRATED_LAB) {
+                if (ApiEnvironment.usesNestJs()) {
                     nestService().cashStatus().execute()
                 } else {
                     APIClient.getInterface().cashRegister(JsonObject().apply {
@@ -191,24 +164,64 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
         transactionId: String,
         handoverStatus: String
     ): AppResult<CashMovementsSnapshot> =
-        executeJsonCall(
-            call = {
-                if (ApiEnvironment.current() == ApiEnvironment.INTEGRATED_LAB) {
-                    nestService().cashHandover(
+        if (ApiEnvironment.usesNestJs()) {
+            withContext(Dispatchers.IO) {
+                try {
+                    val api = nestService()
+                    val handoverResp = api.cashHandover(
                         transactionId,
                         JsonObject().apply { addProperty("status", handoverStatus) }
                     ).execute()
-                } else {
+                    val ackRaw = handoverResp.body() ?: handoverResp.errorBody()?.string()?.let {
+                        runCatching { JsonParser.parseString(it).asJsonObject }.getOrNull()
+                    }
+                    if (!handoverResp.isSuccessful || !com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderJsonParsers.isValidHandoverAck(ackRaw)) {
+                        val isUnauth = handoverResp.code() == 401
+                        val msg = CashJson.asString(ackRaw, "message").ifBlank {
+                            if (isUnauth) "Tu sesión expiró o fue revocada. Inicia sesión nuevamente."
+                            else "No se pudo actualizar la entrega de recaudo (código ${handoverResp.code()})."
+                        }
+                        return@withContext AppResult.Error(
+                            msg,
+                            if (isUnauth) ErrorKind.UNAUTHORIZED else ErrorKind.SERVER,
+                            handoverResp.code()
+                        )
+                    }
+                    // CON-03 #4: NestJS handover returns {id, status}; refresh movements from cashStatus().
+                    val statusResp = api.cashStatus().execute()
+                    val statusBody = statusResp.body()
+                    if (!statusResp.isSuccessful || statusBody == null) {
+                        val isUnauth = statusResp.code() == 401
+                        return@withContext AppResult.Error(
+                            if (isUnauth) "Tu sesión expiró o fue revocada. Inicia sesión nuevamente."
+                            else "Recaudo registrado, pero no se pudo recargar los movimientos (código ${statusResp.code()}).",
+                            if (isUnauth) ErrorKind.UNAUTHORIZED else ErrorKind.SERVER,
+                            statusResp.code()
+                        )
+                    }
+                    AppResult.Success(parseMovements(statusBody).copy(responseMessage = "Estado de entrega actualizado."))
+                } catch (t: Throwable) {
+                    val kind = when (t) {
+                        is SocketTimeoutException -> ErrorKind.TIMEOUT
+                        is IOException -> ErrorKind.NETWORK
+                        else -> ErrorKind.UNKNOWN
+                    }
+                    AppResult.Error(ApiErrorMapper.mapFailure(t), kind)
+                }
+            }
+        } else {
+            executeJsonCall(
+                call = {
                     APIClient.getInterface().cashRegister(JsonObject().apply {
                         addProperty("rid", riderId)
                         addProperty("action", "handover")
                         addProperty("transaction_id", transactionId)
                         addProperty("handover_status", handoverStatus)
                     }).execute()
-                }
-            },
-            mapper = { raw -> parseMovements(raw) }
-        )
+                },
+                mapper = { raw -> parseMovements(raw) }
+            )
+        }
 
     override suspend fun fetchCashReport(
         riderId: String,
@@ -217,7 +230,7 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
     ): AppResult<CashReportSnapshot> =
         executeJsonCall(
             call = {
-                if (ApiEnvironment.current() == ApiEnvironment.INTEGRATED_LAB) {
+                if (ApiEnvironment.usesNestJs()) {
                     nestService().cashReport(from, to).execute()
                 } else {
                     APIClient.getInterface().cashRegister(JsonObject().apply {
@@ -229,74 +242,8 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
                 }
             },
             mapper = { raw ->
-                val report = raw.get("report")?.takeIf { it.isJsonObject }?.asJsonObject
-                val dashboard = raw.get("dashboard")?.takeIf { it.isJsonObject }?.asJsonObject ?: report
-                val fromRes = CashJson.asString(report, "from").ifBlank { from }
-                val toRes = CashJson.asString(report, "to").ifBlank { to }
-                val sessionsCount = CashJson.firstNonEmpty(
-                    CashJson.asString(dashboard, "sessions_count"),
-                    if (report?.has("sessions") == true && report.get("sessions").isJsonArray)
-                        report.getAsJsonArray("sessions").size().toString() else "0"
-                )
-                val chart = when {
-                    report?.has("chart") == true && report.get("chart").isJsonObject -> report.getAsJsonObject("chart")
-                    dashboard?.has("chart") == true && dashboard.get("chart").isJsonObject -> dashboard.getAsJsonObject("chart")
-                    else -> null
-                }
-                val movements = report?.get("movements")?.takeIf { it.isJsonArray }?.asJsonArray
-                val openingFloat = CashJson.firstNonEmpty(
-                    CashJson.asString(dashboard, "opening_float"),
-                    CashJson.asString(dashboard, "opening_float_total"),
-                    "0"
-                )
-                val onHand = CashJson.firstNonEmpty(
-                    CashJson.asString(chart, "balance_on_hand"),
-                    CashJson.sumStrings(CashJson.asString(dashboard, "cash_held"), openingFloat)
-                ).ifBlank { "0" }
-                var totalIn = CashJson.asString(chart, "total_in")
-                var totalOut = CashJson.asString(chart, "total_out")
-                var points = CashJson.parseChartPoints(chart)
-                if (points.isEmpty() && movements != null) {
-                    val fakeShift = JsonObject().apply { addProperty("opening_float", openingFloat) }
-                    val fallback = CashJson.buildChartFromMovements(fakeShift, movements)
-                    points = fallback.points
-                    if (totalIn.isBlank()) totalIn = fallback.totalIn
-                    if (totalOut.isBlank()) totalOut = fallback.totalOut
-                }
-                if (totalIn.isBlank()) {
-                    totalIn = CashJson.firstNonEmpty(
-                        CashJson.asString(dashboard, "received_total"),
-                        CashJson.asString(dashboard, "cash_collected"),
-                        "0"
-                    )
-                }
-                if (totalOut.isBlank()) {
-                    totalOut = CashJson.firstNonEmpty(CashJson.asString(dashboard, "cash_delivered"), "0")
-                }
-                CashReportSnapshot(
-                    from = fromRes,
-                    to = toRes,
-                    sessionsCount = sessionsCount,
-                    ordersCount = CashJson.firstNonEmpty(CashJson.asString(dashboard, "orders_count"), "0"),
-                    openingFloat = openingFloat,
-                    receivedTotal = CashJson.firstNonEmpty(
-                        CashJson.asString(dashboard, "received_total"),
-                        CashJson.asString(dashboard, "cash_collected"),
-                        "0"
-                    ),
-                    earnedTotal = CashJson.asString(dashboard, "earned_total").ifBlank { "0" },
-                    expectedCash = CashJson.firstNonEmpty(
-                        CashJson.asString(dashboard, "expected_cash"),
-                        CashJson.asString(dashboard, "expected_cash_total"),
-                        "0"
-                    ),
-                    cashDelivered = CashJson.asString(dashboard, "cash_delivered").ifBlank { "0" },
-                    cashHeld = CashJson.asString(dashboard, "cash_held").ifBlank { "0" },
-                    onHand = onHand,
-                    totalIn = totalIn,
-                    totalOut = totalOut,
-                    chartPoints = points
-                )
+                com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderJsonParsers
+                    .parseCashReport(raw, from, to)
             }
         )
 
@@ -364,7 +311,7 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
     ): AppResult<RechargePage> =
         executeJsonCall(
             call = {
-                if (ApiEnvironment.current() == ApiEnvironment.INTEGRATED_LAB) {
+                if (ApiEnvironment.usesNestJs()) {
                     nestService().ledger(limit, offset).execute()
                 } else {
                     val body = JsonObject().apply {
@@ -377,35 +324,8 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
                 }
             },
             mapper = { raw ->
-                val balance = CashJson.firstNonEmpty(
-                    CashJson.asString(raw, "balance"),
-                    CashJson.asString(raw, "max_total"),
-                    "0"
-                )
-                val hasMoreStr = CashJson.asString(raw, "has_more")
-                val hasMore = hasMoreStr == "1" || hasMoreStr.equals("true", ignoreCase = true)
-                val nextOffset = CashJson.asString(raw, "next_offset").toIntOrNull() ?: (offset + limit)
-                val arr = raw.get("recharges")?.takeIf { it.isJsonArray }?.asJsonArray
-                val list = buildList {
-                    if (arr != null) {
-                        for (i in 0 until arr.size()) {
-                            val row = arr.get(i)?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
-                            add(
-                                RechargeRecord(
-                                    amount = CashJson.asString(row, "amount"),
-                                    status = CashJson.asString(row, "status"),
-                                    reloadDate = CashJson.asString(row, "reload_date")
-                                )
-                            )
-                        }
-                    }
-                }
-                RechargePage(
-                    balance = balance,
-                    recharges = list,
-                    hasMore = hasMore,
-                    nextOffset = nextOffset
-                )
+                com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderJsonParsers
+                    .parseRecharges(raw, offset, limit)
             }
         )
 
@@ -483,6 +403,24 @@ class RemoteRiderCashOperationsRepository : RiderCashOperationsRepository {
                     if (response.code() == 401) ErrorKind.UNAUTHORIZED else ErrorKind.SERVER,
                     response.code()
                 )
+            }
+            if (ApiEnvironment.usesNestJs()) {
+                if (!response.isSuccessful) {
+                    val isUnauth = response.code() == 401
+                    val nestMsg = CashJson.firstNonEmpty(
+                        CashJson.asString(raw, "message"),
+                        CashJson.asString(raw, "ResponseMsg")
+                    )
+                    return@withContext AppResult.Error(
+                        nestMsg.ifBlank {
+                            if (isUnauth) "Tu sesión expiró o fue revocada. Inicia sesión nuevamente."
+                            else "No se pudo completar la operación (código ${response.code()})."
+                        },
+                        if (isUnauth) ErrorKind.UNAUTHORIZED else ErrorKind.SERVER,
+                        response.code()
+                    )
+                }
+                return@withContext AppResult.Success(mapper(raw))
             }
             val msg = CashJson.asString(raw, "ResponseMsg")
             if (!"true".equals(CashJson.asString(raw, "Result"), ignoreCase = true)) {
