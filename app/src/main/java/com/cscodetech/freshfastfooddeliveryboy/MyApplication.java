@@ -20,6 +20,10 @@ public class MyApplication extends Application {
     public void onCreate() {
         super.onCreate();
         LocaleHelper.followSystemLocales();
+        com.cscodetech.freshfastfooddeliveryboy.core.network.ApiEnvironment.Companion.lockForProcess(
+                com.cscodetech.freshfastfooddeliveryboy.retrofit.APIClient.baseUrl,
+                BuildConfig.DEBUG
+        );
         FirebaseApp.initializeApp(this);
         mContext = LocaleHelper.wrap(this);
     }

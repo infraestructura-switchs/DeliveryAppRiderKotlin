@@ -30,10 +30,8 @@ public class Utiles {
     }
 
     public static String getIMEI(Context context) {
-
-        String unique_id = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID);
-        Log.e("unique_id", "-->" + unique_id);
-        return unique_id;
+        // SEC-08: Do not log device identifier to Logcat
+        return Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID);
     }
 
     public static boolean internetChack() {

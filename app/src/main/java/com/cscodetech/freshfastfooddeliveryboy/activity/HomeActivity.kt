@@ -167,9 +167,29 @@ class HomeActivity : LocaleAwareActivity(), OrderPendingDetailsActivity.Pendding
                     onOpenWhatsApp = { startActivity(Intent(this@HomeActivity, WhatsAppActivity::class.java)) },
                     onOpenChangePassword = { startActivity(Intent(this@HomeActivity, ChangePasswordActivity::class.java)) },
                     onConfirmLogout = {
-                        viewModel.toggleAvailability(false) { _, _ -> }
+                        val token = sessionManager.getStringData(SessionManager.KEY_TOKEN)
+                        val usesNest = com.cscodetech.freshfastfooddeliveryboy.core.network.ApiEnvironment.usesNestJs()
+                        if (usesNest && !token.isNullOrBlank()) {
+                            Thread {
+                                com.cscodetech.freshfastfooddeliveryboy.core.network.AuthSessionCoordinator.executeLogout(
+                                    usesNestJs = true,
+                                    hasToken = true,
+                                    remoteLogoutCall = {
+                                        val resp = com.cscodetech.freshfastfooddeliveryboy.core.network.NestJsRiderMobileService
+                                            .create(com.cscodetech.freshfastfooddeliveryboy.retrofit.APIClient.baseUrl) { token }
+                                            .logout()
+                                            .execute()
+                                        resp.isSuccessful
+                                    },
+                                    clearLocalSession = { }
+                                )
+                            }.start()
+                        } else {
+                            viewModel.toggleAvailability(false) { _, _ -> }
+                        }
                         RiderLiveTracking.stop(this@HomeActivity)
                         sessionManager.logoutUser()
+                        com.cscodetech.freshfastfooddeliveryboy.core.network.AuthSessionCoordinator.resetOnNewSession()
                         startActivity(
                             Intent(this@HomeActivity, InfoActivity::class.java)
                                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

@@ -104,17 +104,40 @@ class RemoteRiderAuthRepository : RiderAuthRepository {
             val profileResp = api.profile().execute()
             val profileJson = profileResp.body() ?: JsonObject()
             val user = NestJsRiderMappers.mapProfileToUser(profileJson, CashJson.asString(body, "user_id"))
-            val complianceStatus = CashJson.asString(profileJson, "compliance_status").ifBlank { "approved" }
+            val rawCompliance = CashJson.asString(profileJson, "compliance_status")
+            val evalState = com.cscodetech.freshfastfooddeliveryboy.core.network.RiderComplianceEvaluator
+                .evaluate(rawCompliance, profileResp.isSuccessful)
             val loginUser = LoginUser().apply {
                 result = "true"
                 responseCode = "200"
-                responseMsg = "Inicio de sesión exitoso (INTEGRATED_LAB)"
+                responseMsg = "Inicio de sesión exitoso"
                 setToken(token)
                 setUser(user)
                 setCurrency("$")
-                setComplianceStatus(complianceStatus)
-                setComplianceRequired("0")
-                setComplianceCanActivate(if ("approved".equals(complianceStatus, ignoreCase = true)) "1" else "0")
+                when (evalState) {
+                    com.cscodetech.freshfastfooddeliveryboy.core.network.ComplianceEvalState.AUTHORIZED -> {
+                        setComplianceStatus("approved")
+                        setComplianceRequired("0")
+                        setComplianceCanActivate("1")
+                    }
+                    com.cscodetech.freshfastfooddeliveryboy.core.network.ComplianceEvalState.DENIED -> {
+                        setComplianceStatus(rawCompliance.ifBlank { "rejected" })
+                        setComplianceRequired("1")
+                        setComplianceCanActivate("0")
+                    }
+                    com.cscodetech.freshfastfooddeliveryboy.core.network.ComplianceEvalState.UNKNOWN -> {
+                        // SEC-03: Server omitted compliance_status (/rider/compliance pending in NestJS).
+                        // Record explicit "unknown" state without falsely marking "approved" or blocking all riders.
+                        setComplianceStatus("unknown")
+                        setComplianceRequired("0")
+                        setComplianceCanActivate("1")
+                    }
+                    com.cscodetech.freshfastfooddeliveryboy.core.network.ComplianceEvalState.COMMUNICATION_ERROR -> {
+                        setComplianceStatus("error")
+                        setComplianceRequired("1")
+                        setComplianceCanActivate("0")
+                    }
+                }
             }
             AppResult.Success(loginUser)
         } catch (t: Throwable) {
