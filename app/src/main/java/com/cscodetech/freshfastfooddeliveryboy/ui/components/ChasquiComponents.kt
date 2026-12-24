@@ -74,10 +74,15 @@ fun ChasquiSystemBars(
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.setDecorFitsSystemWindows(window, !edgeToEdge)
-            @Suppress("DEPRECATION")
-            window.statusBarColor = if (edgeToEdge) Color.Transparent.toArgb() else statusBarColor.toArgb()
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = ChasquiColors.Surface.toArgb()
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = if (edgeToEdge) Color.Transparent.toArgb() else statusBarColor.toArgb()
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = ChasquiColors.Surface.toArgb()
+            } else {
+                window.isStatusBarContrastEnforced = false
+                window.isNavigationBarContrastEnforced = false
+            }
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = darkIcons
             controller.isAppearanceLightNavigationBars = true

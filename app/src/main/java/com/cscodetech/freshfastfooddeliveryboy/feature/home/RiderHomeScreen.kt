@@ -116,6 +116,10 @@ fun RiderHomeScreen(
 ) {
     ChasquiSystemBars(statusBarColor = ChasquiColors.BrandPrimary, darkIcons = false, edgeToEdge = true)
 
+    androidx.activity.compose.BackHandler(enabled = state.selectedTab != RiderHomeTab.PENDING) {
+        onSelectTab(RiderHomeTab.PENDING)
+    }
+
     var showLogoutDialog by remember { mutableStateOf(false) }
     var pendingAvailabilityConfirm by remember { mutableStateOf<Boolean?>(null) }
 
@@ -607,7 +611,7 @@ private fun RiderOrderCard(
     val statusText = context.getString(
         R.string.order_status_on_date,
         OrderStatusLocalizer.localize(context, order.status),
-        order.odate ?: ""
+        com.cscodetech.freshfastfooddeliveryboy.core.format.ChasquiFormatters.formatDisplayDate(order.odate)
     )
     val paymentLabel = PaymentStatusLocalizer.chipLabel(context, order)
     val chipBg = when {
@@ -739,7 +743,7 @@ private fun RiderNotificationsTab(
                     )
                     if (!item.date.isNullOrBlank()) {
                         Text(
-                            text = item.date,
+                            text = com.cscodetech.freshfastfooddeliveryboy.core.format.ChasquiFormatters.formatDisplayDate(item.date),
                             style = MaterialTheme.typography.labelMedium,
                             color = ChasquiColors.TextSecondary
                         )

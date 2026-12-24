@@ -40,6 +40,17 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // SEC-15: Lab-only minified buildType for R8 verification (never commercial/production)
+        labMinified {
+            initWith debug
+            minifyEnabled true
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            matchingFallbacks = ['debug']
+            firebaseCrashlytics {
+                mappingFileUploadEnabled false
+            }
+        }
     }
 
     compileOptions {

@@ -52,6 +52,10 @@ class RiderNestJsIntegrationTest {
 
     @Test
     fun liveIntegratedLab_riderAuthSessionProfileOrdersCashAndLogout() {
+        Assume.assumeTrue(
+            "Skipping live 6284 test unless -DrunNestJsTests=true",
+            "true".equals(System.getProperty("runNestJsTests"), ignoreCase = true)
+        )
         val portOpen = runCatching { Socket("127.0.0.1", 6284).use { true } }.getOrDefault(false)
         Assume.assumeTrue("Skipping live 6284 test when chasqui-mobile-lab is offline", portOpen)
 
