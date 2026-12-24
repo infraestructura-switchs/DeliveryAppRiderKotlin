@@ -47,8 +47,10 @@ android {
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             matchingFallbacks = ['debug']
-            firebaseCrashlytics {
-                mappingFileUploadEnabled false
+            if (project.plugins.hasPlugin('com.google.firebase.crashlytics')) {
+                firebaseCrashlytics {
+                    mappingFileUploadEnabled false
+                }
             }
         }
     }
